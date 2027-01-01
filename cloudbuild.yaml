@@ -1,11 +1,11 @@
+# Triggers: hugo-base-pr and hugo-base-master in us-central1.
+#
+# Every build builds the image, but only a push to master pushes it. There is no top-level `images:`
+# list, because Cloud Build pushes that list on every build.
+
 substitutions:
   _HUGO_VERSION: '0.152.2'
   _HUGO_HASH: '4e71c07eb044b55ac5d72469cfa9ec9d4d15861b'
-
-images:
-  - 'gcr.io/$PROJECT_ID/$REPO_NAME:commit-$SHORT_SHA'
-  - 'gcr.io/$PROJECT_ID/$REPO_NAME:$_HUGO_VERSION'
-  - 'gcr.io/$PROJECT_ID/$REPO_NAME:latest'
 
 steps:
   - id: Build
@@ -27,3 +27,27 @@ steps:
   - id: Tag Latest
     name: 'gcr.io/cloud-builders/docker'
     args: ['tag', 'gcr.io/$PROJECT_ID/$REPO_NAME:commit-$SHORT_SHA', 'gcr.io/$PROJECT_ID/$REPO_NAME:latest']
+
+  - id: Push
+    name: 'gcr.io/cloud-builders/docker'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        set -e
+
+        # BRANCH_NAME is the head branch on a PR build, and a fork's head can be named master. Do not give
+        # _PR_NUMBER a default here, because a default overrides the value the PR trigger provides.
+        if [[ "$BRANCH_NAME" != "master" || -n "$_PR_NUMBER" ]]; then
+          echo "Not a push to master; the image was built but will not be pushed"
+          exit 0
+        fi
+
+        docker push "gcr.io/$PROJECT_ID/$REPO_NAME:commit-$SHORT_SHA"
+        docker push "gcr.io/$PROJECT_ID/$REPO_NAME:$_HUGO_VERSION"
+        docker push "gcr.io/$PROJECT_ID/$REPO_NAME:latest"
+
+timeout: 600s
+
+options:
+  logging: CLOUD_LOGGING_ONLY
