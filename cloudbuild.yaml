@@ -4,8 +4,8 @@
 # list, because Cloud Build pushes that list on every build.
 
 substitutions:
-  _HUGO_VERSION: '0.152.2'
-  _HUGO_HASH: '4e71c07eb044b55ac5d72469cfa9ec9d4d15861b'
+  _HUGO_VERSION: '0.174.0'
+  _HUGO_HASH: 'a7804626324cc1ea9f1dcf4ec4b1f21cfee1c9c4'
 
 steps:
   - id: Build
